@@ -1,11 +1,20 @@
 const { AutoPoster } = require('topgg-autoposter');
 
-module.exports = {
-  setupIntegrations: (client, app, db) => {
-    const port = process.env.PORT || 2186;
-    app.get('/', (req, res) => res.status(200).send('OK'));
-    app.listen(port, '0.0.0.0', () => console.log(`>>> [SERVER] HTTP listener live on port ${port}`));
+function startHttpServer(app) {
+  const healthCheck = (req, res) => res.status(200).send('OK');
+  app.get('/', healthCheck);
+  app.get('/health', healthCheck);
 
+  const port = process.env.PORT || 2186;
+  const server = app.listen(port, '0.0.0.0', () => {
+    console.log(`>>> [SERVER] HTTP listener live on port ${port}`);
+  });
+  return server;
+}
+
+module.exports = {
+  startHttpServer,
+  setupIntegrations: (client, app, db) => {
     if (process.env.TOPGG_TOKEN) {
       // 1. Top.gg Autoposter
       const ap = AutoPoster(process.env.TOPGG_TOKEN, client);

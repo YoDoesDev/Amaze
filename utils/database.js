@@ -11,9 +11,12 @@ const {
     characters
 } = require("./cache.js");
 
-const db = new Database(path.join(__dirname, '..', 'amaze.sqlite'), {});
+const databasePath = process.env.DATABASE_PATH
+    ? path.resolve(process.env.DATABASE_PATH)
+    : path.join(__dirname, '..', 'amaze.sqlite');
+const db = new Database(databasePath);
 
-console.log('>>> [DATABASE] Connected to amaze.sqlite (Better-SQLite3).');
+console.log(`>>> [DATABASE] Connected to ${databasePath} (Better-SQLite3).`);
 
 function ensureColumn(tableName, columnName, columnDef) {
     const columns = db.prepare(`PRAGMA table_info(${tableName})`).all().map(c => c.name);
