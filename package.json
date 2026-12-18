@@ -2,7 +2,14 @@
   "name": "amaze-bot",
   "version": "1.2.0",
   "main": "index.js",
-  "type": "commonjs", 
+  "type": "commonjs",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "test": "node --test"
+  },
   "dependencies": {
     "better-sqlite3": "^12.11.1",
     "discord.js": "^14.26.4",

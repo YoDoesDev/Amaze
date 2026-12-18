@@ -13,13 +13,17 @@ const {
 const express = require('express');
 require('dotenv').config();
 
+if (!process.env.TOKEN) {
+    throw new Error('TOKEN environment variable is required.');
+}
+
 // --- DATABASE & MANAGERS ---
 const { initDb, db } = require('./utils/database.js');
 initDb();
 
 // --- 3. CUSTOM UTILITIES ---
 const { loadCommands, loadSlashCommands } = require('./utils/handlers/cmdLoader.js');
-const { setupIntegrations } = require('./utils/handlers/integrations.js');
+const { startHttpServer, setupIntegrations } = require('./utils/handlers/integrations.js');
 const {
   reputation, 
   vouch_history, 
@@ -38,6 +42,7 @@ const { execSlash } = require("./utils/events/interactionCreate.js");
 // --- 5. INITIALIZATION ---
 const app = express();
 app.use(express.json());
+const httpServer = startHttpServer(app);
 
 const client = new Client({
     intents: [
@@ -72,7 +77,7 @@ loadSlashCommands(client);
 
 // Fire up cache clearing command
 
-setInterval(() => {
+const cacheClearInterval = setInterval(() => {
   clearCache([reputation, vouch_history, amash, investments, inventory, portfolio]);
 }, 1000 * 60 * 10);
 
@@ -102,20 +107,39 @@ client.on("guildCreate", async guild => {
     await greetings(guild);
 });
 
+let isShuttingDown = false;
+function shutdown(exitCode = 0) {
+    if (isShuttingDown) return;
+    isShuttingDown = true;
+    clearInterval(cacheClearInterval);
+    client.destroy();
+
+    const closeDatabase = () => {
+        if (db.open) db.close();
+        process.exitCode = exitCode;
+    };
+
+    if (httpServer.listening) {
+        httpServer.close(closeDatabase);
+    } else {
+        closeDatabase();
+    }
+}
+
 process.on('unhandledRejection', (error) => {
     console.error('Promise rejection:', error);
 });
 
 process.on('uncaughtException', (error) => {
     console.error('Exception:', error);
+    shutdown(1);
 });
 
- // Clean shutdown
-process.on('SIGINT', () => {
-    console.log(">>> [SYSTEM] Shutting down, closing database...");
-    db.close();
-    process.exit(0);
-});
+process.once('SIGINT', () => shutdown());
+process.once('SIGTERM', () => shutdown());
 
 // --- 9. START BOT ---
-client.login(process.env.TOKEN);
+client.login(process.env.TOKEN).catch(error => {
+    console.error('>>> [ERROR] Discord login failed:', error);
+    shutdown(1);
+});

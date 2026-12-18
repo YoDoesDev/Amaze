@@ -110,6 +110,20 @@ Amaze is built around low-latency database access.
 
 ---
 
+## Deploying on Render
+
+Create a Node web service with `npm ci` as the build command and `npm start` as
+the start command. Set the required `TOKEN` environment variable in Render;
+`TOPGG_TOKEN` is optional. The service listens on Render's `PORT` and exposes
+`/health` for health checks. Use Node.js 24 and a plan that does not spin down
+idle services; a sleeping web service disconnects the bot from Discord.
+
+Render's local filesystem is ephemeral by default. To retain bot data across
+restarts and deploys, attach a persistent disk and set `DATABASE_PATH` to a
+file on its mount path.
+
+---
+
 ## Current Modules
 
 - Economy
